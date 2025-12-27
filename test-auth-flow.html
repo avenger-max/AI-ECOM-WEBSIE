@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auth Flow Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; margin-bottom: 30px; }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #45a049; }
+        .error { color: #f44336; }
+        .success { color: #4CAF50; }
+        .info { color: #2196F3; }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Authentication Flow Testing</h1>
+        
+        <div class="test-section">
+            <h2>Test 1: Backend Login API</h2>
+            <button onclick="testBackendLogin()">Test Backend Login</button>
+            <div id="backend-login-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 2: Backend Register API</h2>
+            <button onclick="testBackendRegister()">Test Backend Register</button>
+            <div id="backend-register-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 3: Invalid Credentials</h2>
+            <button onclick="testInvalidLogin()">Test Invalid Login</button>
+            <div id="invalid-login-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 4: Frontend Login Flow</h2>
+            <button onclick="testFrontendLogin()">Test Frontend Login Simulation</button>
+            <div id="frontend-login-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Test 5: Token Persistence</h2>
+            <button onclick="testTokenPersistence()">Test Token Storage</button>
+            <button onclick="clearStorage()">Clear Storage</button>
+            <div id="token-test-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Current Storage State</h2>
+            <button onclick="checkStorage()">Check Storage</button>
+            <div id="storage-result" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5001/api';
+
+        async function testBackendLogin() {
+            const resultDiv = document.getElementById('backend-login-result');
+            resultDiv.innerHTML = '<p class="info">Testing...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@ecommerce.com',
+                        password: 'admin123'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success && data.data && data.data.token && data.data.user) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Backend Login API Working!</p>
+                        <p>Response Structure: Correct</p>
+                        <p>Has Token: ✅</p>
+                        <p>Has User: ✅</p>
+                        <p>User Name: ${data.data.user.name}</p>
+                        <p>User Email: ${data.data.user.email}</p>
+                        <p>Token Preview: ${data.data.token.substring(0, 20)}...</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">❌ Unexpected Response Structure</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testBackendRegister() {
+            const resultDiv = document.getElementById('backend-register-result');
+            resultDiv.innerHTML = '<p class="info">Testing...</p>';
+            
+            const randomEmail = `testuser${Math.floor(Math.random() * 10000)}@test.com`;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: 'Test User',
+                        email: randomEmail,
+                        password: 'test123456'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success && data.data && data.data.token && data.data.user) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Backend Register API Working!</p>
+                        <p>Response Structure: Correct</p>
+                        <p>Has Token: ✅</p>
+                        <p>Has User: ✅</p>
+                        <p>User Created: ${data.data.user.name}</p>
+                        <p>Email: ${data.data.user.email}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">❌ Unexpected Response Structure</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testInvalidLogin() {
+            const resultDiv = document.getElementById('invalid-login-result');
+            resultDiv.innerHTML = '<p class="info">Testing...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@ecommerce.com',
+                        password: 'wrongpassword'
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (!data.success && data.message) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Invalid Credentials Correctly Rejected!</p>
+                        <p>Error Message: "${data.message}"</p>
+                        <p>Status Code: ${response.status}</p>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">❌ Invalid login was not rejected properly</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testFrontendLogin() {
+            const resultDiv = document.getElementById('frontend-login-result');
+            resultDiv.innerHTML = '<p class="info">Testing Frontend Flow...</p>';
+            
+            try {
+                // Step 1: Login API call
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'admin@ecommerce.com',
+                        password: 'admin123'
+                    })
+                });
+
+                const data = await response.json();
+                
+                // Step 2: Extract data like authService does
+                const token = data.data.token;
+                const user = data.data.user;
+                
+                // Step 3: Store in localStorage like authService does
+                localStorage.setItem('token', token);
+                localStorage.setItem('user', JSON.stringify(user));
+                
+                // Step 4: Verify storage
+                const storedToken = localStorage.getItem('token');
+                const storedUser = JSON.parse(localStorage.getItem('user'));
+                
+                resultDiv.innerHTML = `
+                    <p class="success">✅ Frontend Login Flow Simulated Successfully!</p>
+                    <h4>Step 1: API Response</h4>
+                    <p>Success: ${data.success ? '✅' : '❌'}</p>
+                    <p>Has Token: ${token ? '✅' : '❌'}</p>
+                    <p>Has User: ${user ? '✅' : '❌'}</p>
+                    
+                    <h4>Step 2: Data Extraction</h4>
+                    <p>Token Extracted: ${token ? token.substring(0, 20) + '...' : '❌'}</p>
+                    <p>User Extracted: ${user ? user.name : '❌'}</p>
+                    
+                    <h4>Step 3: LocalStorage Storage</h4>
+                    <p>Token Stored: ${storedToken ? '✅' : '❌'}</p>
+                    <p>User Stored: ${storedUser ? '✅' : '❌'}</p>
+                    
+                    <h4>Step 4: Verification</h4>
+                    <p>Stored User Name: ${storedUser.name}</p>
+                    <p>Stored User Email: ${storedUser.email}</p>
+                    <p>Is Authenticated: ${storedToken && storedUser ? '✅ YES' : '❌ NO'}</p>
+                    
+                    <p class="success">🎉 Login flow is working correctly! Token and user are properly stored.</p>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">❌ Error in Frontend Flow: ${error.message}</p><pre>${error.stack}</pre>`;
+            }
+        }
+
+        function testTokenPersistence() {
+            const resultDiv = document.getElementById('token-test-result');
+            
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            
+            if (token && user) {
+                const parsedUser = JSON.parse(user);
+                resultDiv.innerHTML = `
+                    <p class="success">✅ Token Persistence Test: PASSED</p>
+                    <p>Token exists: ✅</p>
+                    <p>User exists: ✅</p>
+                    <p>User Name: ${parsedUser.name}</p>
+                    <p>User Email: ${parsedUser.email}</p>
+                    <p>User Role: ${parsedUser.role || 'user'}</p>
+                    <p class="info">ℹ️ After refresh, the app should recognize this user as logged in.</p>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <p class="error">❌ Token Persistence Test: FAILED</p>
+                    <p>Token exists: ${token ? '✅' : '❌'}</p>
+                    <p>User exists: ${user ? '✅' : '❌'}</p>
+                    <p class="info">Run the Frontend Login test first to store data.</p>
+                `;
+            }
+        }
+
+        function clearStorage() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            document.getElementById('token-test-result').innerHTML = '<p class="success">✅ Storage Cleared</p>';
+            checkStorage();
+        }
+
+        function checkStorage() {
+            const resultDiv = document.getElementById('storage-result');
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            
+            if (token && user) {
+                const parsedUser = JSON.parse(user);
+                resultDiv.innerHTML = `
+                    <p class="success">📦 Storage Status: LOGGED IN</p>
+                    <p><strong>Token:</strong> ${token.substring(0, 30)}...</p>
+                    <p><strong>User:</strong> ${parsedUser.name} (${parsedUser.email})</p>
+                    <p><strong>Role:</strong> ${parsedUser.role || 'user'}</p>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <p class="info">📦 Storage Status: EMPTY (Not Logged In)</p>
+                    <p>No authentication data found.</p>
+                `;
+            }
+        }
+
+        // Check storage on load
+        window.onload = () => {
+            checkStorage();
+        };
+    </script>
+</body>
+</html>
